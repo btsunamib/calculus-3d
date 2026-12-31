@@ -1,1 +1,109 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Volume by Cross-Sections</title><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172b42;font:16px system-ui}main{max-width:1000px;margin:auto;padding:24px}h1{margin:0}p{color:#526477}section{background:white;border:1px solid #dbe3ec;border-radius:16px;padding:20px;margin:16px 0}canvas{display:block;width:100%;height:420px;touch-action:none;background:#f8fafc;border-radius:12px}button{padding:10px 16px;border:1px solid #b9c9da;background:white;border-radius:8px;cursor:pointer;margin:4px}input{width:100%;accent-color:#e87924}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stats div{background:#f1f5f9;padding:12px;border-radius:10px}strong{display:block;font-size:25px}label{display:block;margin-top:14px}</style><main><h1>Volume by Cross-Sections</h1><p>Option A · Equilateral triangles · 0 ≤ x ≤ 3</p><section><button onclick="mode='3d';draw()">3D view</button><button onclick="mode='top';draw()">Top view</button><button onclick="mode='end';draw()">End view</button><button onclick="reset()">Reset view</button><canvas id="c" aria-label="Interactive solid"></canvas><p>Drag to rotate. Pinch or scroll to zoom. Orange indicates the current cross-section.</p><label>Slice position: <span id="pos"></span><input id="x" type="range" min="0" max="3" step=".01" value="1.5"></label><label>Surface transparency: <span id="tr"></span><input id="t" type="range" min="0" max="100" value="65"></label><label>Zoom: <span id="zl"></span><input id="zoom" type="range" min="0.5" max="3" step="0.01" value="1"></label><div class="stats"><div>Side length<strong id="w"></strong>units</div><div>Height<strong id="h"></strong>units</div><div>Slice area<strong id="ar"></strong>square units</div></div></section><section>Base: 0 ≤ y ≤ 3 − x, z = 0. Cross-sections are perpendicular to the x-axis.</section></main><script>const c=document.getElementById('c'),g=c.getContext('2d'),X=document.getElementById('x'),T=document.getElementById('t'),k=Math.sqrt(3)/2;let mode='3d',a=.7,e=.5,zoom=1,points=new Map(),frame=0;function draw(){let W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);document.getElementById('zl').textContent=Math.round(zoom*100)+'%';document.getElementById('zoom').value=zoom;let s=Math.min(W/6,H/5)*zoom,x=+X.value,w=3-x;for(let [id,n] of [['pos',x],['w',w],['h',w*k],['ar',w*w*k/2]])document.getElementById(id).textContent=n.toFixed(3);document.getElementById('tr').textContent=T.value+'%';function p(q){let [u,v,z]=q;u-=1.5;v-=1.5;if(mode==='top')return[W/2+s*u,H/2-s*v];if(mode==='end')return[W/2+s*v,H*.78-s*z];let r=u*Math.cos(a)-v*Math.sin(a),b=u*Math.sin(a)+v*Math.cos(a);return[W/2+s*r,H*.56+s*(b*Math.sin(e)-z*Math.cos(e))]}function poly(q,f,st){g.beginPath();q.forEach((r,i)=>{let b=p(r);i?g.lineTo(...b):g.moveTo(...b)});g.closePath();g.fillStyle=f;g.fill();g.strokeStyle=st;g.lineWidth=1.5;g.stroke()}let A=[0,0,0],B=[0,3,0],C=[0,1.5,3*k],D=[3,0,0];poly([A,B,D],'#dce6ef','#7890a8');let faces=[[A,B,C],[A,C,D],[B,C,D]];for(let f of faces)poly(f,'rgba(45,120,205,'+(1-T.value/100)*.7+')','#5587b7');poly([[x,0,0],[x,w,0],[x,w/2,w*k]],'rgba(249,115,22,.85)','#c45b14');for(let [q,l] of [[[3.6,0,0],'x'],[[0,3.6,0],'y'],[[0,0,3.2],'z']]){if(mode==='top'&&l==='z'||mode==='end'&&l==='x')continue;let u=p(A),v=p(q);g.beginPath();g.moveTo(...u);g.lineTo(...v);g.strokeStyle='#475569';g.stroke();g.fillStyle='#334155';g.font='bold 14px system-ui';g.fillText(l,v[0]+5,v[1]-5)}let q=p([x,w/2,w*k]);g.fillStyle='#b45309';g.font='bold 14px system-ui';g.fillText('x = '+x.toFixed(3),q[0]+8,q[1]-8)}function reset(){mode='3d';a=.7;e=.5;X.value=1.5;T.value=65;zoom=1;draw()}function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}function setZoom(z){zoom=Math.max(.5,Math.min(3,z));schedule()}X.oninput=T.oninput=schedule;document.getElementById('zoom').oninput=v=>setZoom(+v.target.value);c.addEventListener('wheel',v=>{v.preventDefault();setZoom(zoom*Math.exp(-v.deltaY*.0015))},{passive:false});function dist(){let p=[...points.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0}c.onpointerdown=v=>{points.set(v.pointerId,[v.clientX,v.clientY]);c.setPointerCapture(v.pointerId)};c.onpointermove=v=>{if(!points.has(v.pointerId))return;let old=points.get(v.pointerId),before=dist();points.set(v.pointerId,[v.clientX,v.clientY]);if(points.size===2){let after=dist();if(before>5)setZoom(zoom*after/before)}else if(points.size===1){mode='3d';a+=(v.clientX-old[0])*.009;e=Math.max(-1.4,Math.min(1.4,e+(v.clientY-old[1])*.008));schedule()}};c.onpointerup=c.onpointercancel=c.onlostpointercapture=v=>points.delete(v.pointerId);new ResizeObserver(schedule).observe(c);draw();</script></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Volume by Cross-Sections</title><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172b42;font:16px system-ui}main{max-width:1000px;margin:auto;padding:24px}h1{margin:0}p{color:#526477}section{background:white;border:1px solid #dbe3ec;border-radius:16px;padding:20px;margin:16px 0}canvas{display:block;width:100%;height:420px;touch-action:none;background:#f8fafc;border-radius:12px}button{padding:10px 16px;border:1px solid #b9c9da;background:white;border-radius:8px;cursor:pointer;margin:4px}input{width:100%;accent-color:#e87924}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stats div{background:#f1f5f9;padding:12px;border-radius:10px}strong{display:block;font-size:25px}label{display:block;margin-top:14px}#stage{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}#stage b{position:absolute;pointer-events:none;color:#254366;text-shadow:0 0 4px white}button[aria-pressed=true]{background:#193c61;color:white}button{touch-action:manipulation}canvas{height:clamp(310px,48vh,550px)}@media(max-width:600px){main,section{padding:10px}button{padding:9px;margin:2px}.stats{gap:4px;font-size:12px}.stats div{padding:6px}strong{font-size:19px}h1{font-size:24px}}</style><main><h1>Volume by Cross-Sections</h1><p>Option A · Equilateral triangles · 0 ≤ x ≤ 3</p><section><button>3D view</button><button>Top view</button><button>End view</button><button>Reset view</button><div id="stage"><canvas id="c" aria-label="Interactive solid"></canvas></div><p><span id="hint">Loading model…</span> Orange indicates the current cross-section.</p><label>Slice position: <span id="pos"></span><input id="x" type="range" min="0" max="3" step=".01" value="1.5"></label><label>Surface transparency: <span id="tr"></span><input id="t" type="range" min="0" max="100" value="65"></label><label>Zoom: <span id="zl"></span><input id="zoom" type="range" min="0.5" max="3" step="0.01" value="1"></label><div class="stats"><div>Side length<strong id="w"></strong>units</div><div>Height<strong id="h"></strong>units</div><div>Slice area<strong id="ar"></strong>square units</div></div></section><section>Base: 0 ≤ y ≤ 3 − x, z = 0. Cross-sections are perpendicular to the x-axis.</section></main><script type="module">
+const $=id=>document.getElementById(id), buttons=[...document.querySelectorAll('button')]
+const c=$('c'),X=$('x'),T=$('t'),Z=$('zoom')
+try{
+const M=await import('./orbit170.js')
+const renderer=new M.WebGLRenderer({canvas:c,alpha:true,antialias:true})
+renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+const scene=new M.Scene(),cam=new M.OrthographicCamera(-3,3,3,-3,.01,100)
+const V=(x,y,z)=>new M.Vector3(x,z,-y),center=V(1.25,1.25,1)
+cam.position.copy(center).add(V(5,-8,4))
+const controls=new M.OrbitControls(cam,c)
+controls.minZoom=.5
+controls.maxZoom=3
+controls.screenSpacePanning=true
+controls.rotateSpeed=.6
+controls.target.copy(center)
+const geom=pts=>new M.BufferGeometry().setFromPoints(pts)
+function face(pts,color,opacity){
+ const obj=new M.Mesh(geom(pts),new M.MeshBasicMaterial({color,side:M.DoubleSide,transparent:true,opacity,depthWrite:false}))
+ scene.add(obj)
+ return obj
+}
+function line(pts,color){
+ const obj=new M.Line(geom(pts),new M.LineBasicMaterial({color,transparent:true,opacity:.88,depthWrite:false}))
+ obj.renderOrder=2
+ scene.add(obj)
+ return obj
+}
+const k=Math.sqrt(3)/2,A=V(0,0,0),B=V(0,3,0),C=V(0,1.5,3*k),D=V(3,0,0)
+const shell=face([A,B,D,A,C,B,A,D,C,B,C,D],0x3782cc,.35)
+line([A,B,C,A,D,B],0x346099)
+line([C,D],0x346099)
+const slice=face([A,B,C],0xff8019,.95)
+slice.material.depthWrite=true
+slice.renderOrder=-1
+const rim=line([A,B,C,A],0xad4300)
+rim.renderOrder=3
+const labels=[V(3.45,0,0),V(0,3.45,0),V(0,0,3.05)].map((p,i)=>{
+ const tag=document.createElement('b')
+ tag.textContent='xyz'[i]
+ $('stage').append(tag)
+ return {tag,p,axis:line([A,p],0x44566b)}
+})
+let mode=0
+function draw(){
+ renderer.render(scene,cam)
+ Z.value=cam.zoom
+ $('zl').textContent=Math.round(cam.zoom*100)+'%'
+ labels.forEach(({tag,p},i)=>{
+ const q=p.clone().project(cam)
+ tag.hidden=(mode===1&&i===2)||(mode===2&&i===0)
+ tag.style.left=(q.x+1)*c.clientWidth/2+4+'px'
+ tag.style.top=(1-q.y)*c.clientHeight/2-13+'px'
+ })
+}
+function resize(){
+ const w=c.clientWidth,h=c.clientHeight,u=Math.max(2.7,2.85*h/w)
+ renderer.setSize(w,h,false)
+ Object.assign(cam,{left:-u*w/h,right:u*w/h,top:u,bottom:-u})
+ cam.updateProjectionMatrix()
+ draw()
+}
+function update(){
+ const x=+X.value,w=3-x
+ for(const obj of [rim,slice]){
+ obj.position.x=x
+ obj.scale.setScalar(w/3)
+ obj.visible=w>0
+ }
+ shell.material.opacity=1-T.value/100
+ $('tr').textContent=T.value+'%'
+ for(const [id,n] of [['pos',x],['w',w],['h',w*k],['ar',w*w*k/2]])$(id).textContent=n.toFixed(3)
+ draw()
+}
+function view(i){
+ if(i===3){X.value=1.5;T.value=65;i=0}
+ mode=i
+ controls.enableRotate=i===0
+ controls.mouseButtons.LEFT=i?2:0
+ controls.touches.ONE=i?1:0
+ controls.target.copy([center,V(1.5,1.5,0),V(0,1.5,1.3)][i])
+ cam.position.copy(controls.target).add([V(5,-8,4),V(0,-.0001,10),V(10,0,0)][i])
+ cam.zoom=1
+ cam.updateProjectionMatrix()
+ labels.forEach(({axis},j)=>axis.visible=!(i===1&&j===2||i===2&&j===0))
+ buttons.forEach((b,j)=>{if(j<3)b.setAttribute('aria-pressed',j===i)})
+ $('hint').textContent=(i?'Drag to pan. ':'Drag to rotate. Use two fingers or right-drag to pan. ')+'Pinch or scroll to zoom.'
+ controls.update()
+ update()
+}
+buttons.forEach((b,i)=>b.onclick=()=>view(i))
+controls.addEventListener('change',draw)
+X.oninput=T.oninput=update
+Z.oninput=()=>{cam.zoom=+Z.value;cam.updateProjectionMatrix();draw()}
+new ResizeObserver(resize).observe(c)
+view(0)
+resize()
+}catch(error){
+console.warn(error)
+const replacement=c.cloneNode()
+c.replaceWith(replacement)
+$('hint').textContent='Basic view. Drag to rotate in 3D. Pinch or scroll to zoom.'
+fallback()
+}
+function fallback(){
+const c=document.getElementById('c'),g=c.getContext('2d'),X=document.getElementById('x'),T=document.getElementById('t'),k=Math.sqrt(3)/2;let mode='3d',a=.7,e=.5,zoom=1,points=new Map(),frame=0;function draw(){let W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);document.getElementById('zl').textContent=Math.round(zoom*100)+'%';document.getElementById('zoom').value=zoom;let s=Math.min(W/6,H/5)*zoom,x=+X.value,w=3-x;for(let [id,n] of [['pos',x],['w',w],['h',w*k],['ar',w*w*k/2]])document.getElementById(id).textContent=n.toFixed(3);document.getElementById('tr').textContent=T.value+'%';function p(q){let [u,v,z]=q;u-=1.5;v-=1.5;if(mode==='top')return[W/2+s*u,H/2-s*v];if(mode==='end')return[W/2+s*v,H*.78-s*z];let r=u*Math.cos(a)-v*Math.sin(a),b=u*Math.sin(a)+v*Math.cos(a);return[W/2+s*r,H*.56+s*(b*Math.sin(e)-z*Math.cos(e))]}function poly(q,f,st){g.beginPath();q.forEach((r,i)=>{let b=p(r);i?g.lineTo(...b):g.moveTo(...b)});g.closePath();g.fillStyle=f;g.fill();g.strokeStyle=st;g.lineWidth=1.5;g.stroke()}let A=[0,0,0],B=[0,3,0],C=[0,1.5,3*k],D=[3,0,0];poly([A,B,D],'rgba(135,160,190,'+(1-T.value/100)+')','#7890a8');let faces=[[A,B,C],[A,C,D],[B,C,D]];for(let f of faces)poly(f,'rgba(45,120,205,'+(1-T.value/100)*.7+')','#5587b7');poly([[x,0,0],[x,w,0],[x,w/2,w*k]],'rgba(249,115,22,.85)','#c45b14');for(let [q,l] of [[[3.6,0,0],'x'],[[0,3.6,0],'y'],[[0,0,3.2],'z']]){if(mode==='top'&&l==='z'||mode==='end'&&l==='x')continue;let u=p(A),v=p(q);g.beginPath();g.moveTo(...u);g.lineTo(...v);g.strokeStyle='#475569';g.stroke();g.fillStyle='#334155';g.font='bold 14px system-ui';g.fillText(l,v[0]+5,v[1]-5)}let q=p([x,w/2,w*k]);g.fillStyle='#b45309';g.font='bold 14px system-ui';g.fillText('x = '+x.toFixed(3),q[0]+8,q[1]-8)}function reset(){mode='3d';a=.7;e=.5;X.value=1.5;T.value=65;zoom=1;draw()}function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}function setZoom(z){zoom=Math.max(.5,Math.min(3,z));schedule()}X.oninput=T.oninput=schedule;document.getElementById('zoom').oninput=v=>setZoom(+v.target.value);c.addEventListener('wheel',v=>{v.preventDefault();setZoom(zoom*Math.exp(-v.deltaY*.0015))},{passive:false});function dist(){let p=[...points.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0}c.onpointerdown=v=>{points.set(v.pointerId,[v.clientX,v.clientY]);c.setPointerCapture(v.pointerId)};c.onpointermove=v=>{if(!points.has(v.pointerId))return;let old=points.get(v.pointerId),before=dist();points.set(v.pointerId,[v.clientX,v.clientY]);if(points.size===2){let after=dist();if(before>5)setZoom(zoom*after/before)}else if(points.size===1){if(mode!=='3d')return;a-=(v.clientX-old[0])*.009;e=Math.max(-1.4,Math.min(1.4,e+(v.clientY-old[1])*.008));schedule()}};c.onpointerup=c.onpointercancel=c.onlostpointercapture=v=>points.delete(v.pointerId);new ResizeObserver(schedule).observe(c);draw();
+buttons.forEach((b,i)=>b.onclick=()=>{if(i===3)return reset();mode=['3d','top','end'][i];draw()})
+}
+</script></html>
